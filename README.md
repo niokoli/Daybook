@@ -10,7 +10,10 @@ Open the SAME site in Netlify → Deploys tab → drag this folder onto it.
 Your link stays the same and your installed app updates itself (usually on the second open).
 Your habits and history are stored on your phone, so updating never touches them.
 
-## This version (v2)
+## Version 3
+- "New version ready" banner with an Update button
+
+## Version 2
 - Tracking window to 31 Dec 2027, with a countdown and optional habit end dates
 - Review dashboard: trend chart, best/toughest periods, patterns, habit report cards
 - Year in review
