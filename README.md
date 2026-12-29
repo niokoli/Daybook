@@ -14,3 +14,6 @@ Your habits and history are stored on your phone, so updating never touches them
 - Tracking window to 31 Dec 2027, with a countdown and optional habit end dates
 - Review dashboard: trend chart, best/toughest periods, patterns, habit report cards
 - Year in review
+
+## Updates
+Changes are committed here by Claude and published automatically by Netlify.
