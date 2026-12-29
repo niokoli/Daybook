@@ -104,7 +104,7 @@ h1,h2,h3{margin:0;line-height:1.2}
 .habit .hmain{flex:1;display:flex;align-items:center;gap:12px;padding:12px 14px;background:none;border:0;text-align:left;min-height:68px;min-width:0}
 .tile{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:1.3rem;background:color-mix(in srgb,var(--hc) 16%,transparent);flex:none}
 .hname{flex:1;min-width:0}
-.hname b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hname b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-weight:700;overflow:hidden;line-height:1.3}
 .habit.done .hname b{color:var(--muted)}
 .hname small{display:block;color:var(--muted);font-size:.8rem;margin-top:1px}
 .dots{display:flex;gap:4px;margin-top:6px}
@@ -248,7 +248,7 @@ select,.inp{width:100%;padding:9px 12px;border-radius:12px;border:1px solid var(
 .mlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .mitem{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 6px 10px 12px;box-shadow:var(--shadow)}
 .mitem .info{flex:1;min-width:0}
-.mitem .info b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mitem .info b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-weight:700;overflow:hidden;line-height:1.3}
 .mitem .info small{color:var(--muted);font-size:.8rem}
 .subhead{font-size:.95rem;color:var(--muted);font-weight:700;margin:22px 2px 10px}
 
@@ -343,7 +343,7 @@ dialog::backdrop{background:rgba(8,12,16,.55)}
 "use strict";
 const STORE_KEY='daybook.v1';
 const DEFAULT_END='2027-12-31';
-const APP_VERSION='3';
+const APP_VERSION='4';
 const COLORS=['#2F8F83','#3B6FB6','#7C5CD6','#D9467A','#E0A230','#5E8C31','#C2531A','#0E7490'];
 const DAY_S=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const DAY_L=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -394,10 +394,53 @@ let warned=false;
 function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(state));}catch(e){if(!warned){warned=true;toast('This browser is not saving data. Export a backup before closing.');}}}
 let state=load();
 
+/* ---------- one-time habit tidy-up (v4) ----------
+   Renames, recolours and groups Leo's habits. Matches existing habits by keywords,
+   so their ids and history are kept; adds any that are missing on this device. */
+const CAT={faith:'#7C5CD6',reading:'#3B6FB6',learning:'#0E7490',music:'#E0A230',health:'#2E9D57',night:'#D9467A'};
+const PLAN=[
+  {c:'faith',e:'🙏',n:'Pray for at least 1 hour',m:t=>/prayer|pray\b/.test(t)&&!/god/.test(t)},
+  {c:'faith',e:'💬',n:'Talk with God in English (30 min+)',m:t=>/talk/.test(t)&&/god/.test(t)},
+  {c:'faith',e:'📜',n:'Read 5 chapters of scripture',m:t=>/scripture/.test(t)&&/chapter/.test(t)},
+  {c:'faith',e:'🧠',n:'Memorise 1 scripture verse',m:t=>/memori[sz]e/.test(t)},
+  {c:'faith',e:'✝️',n:'Read a chapter of a Christian book',m:t=>/christian/.test(t)},
+  {c:'faith',e:'🎧',n:'Listen to a Kenneth Hagin message',m:t=>/hagin/.test(t)},
+  {c:'reading',e:'📖',n:'Read 50 pages',m:t=>/50/.test(t)&&/page/.test(t)},
+  {c:'reading',e:'📕',n:'Read a fiction chapter',m:t=>/fiction/.test(t)&&!/non/.test(t)},
+  {c:'reading',e:'📘',n:'Read a non-fiction chapter',m:t=>/non.?fiction/.test(t)},
+  {c:'learning',e:'🇫🇷',n:'Study French (1 hour+)',m:t=>/french/.test(t)},
+  {c:'learning',e:'✖️',n:'Practise the times tables',m:t=>/multiplication|times table/.test(t)},
+  {c:'music',e:'🎹',n:'Piano practice (20 min+)',m:t=>/piano/.test(t)},
+  {c:'music',e:'👂',n:'Ear training (5 min)',m:t=>/ear training/.test(t)},
+  {c:'health',e:'🏋️',n:'Exercise (45 min+)',m:t=>/exercise|workout/.test(t)},
+  {c:'health',e:'🚶',n:'Walk 5,000 steps',m:t=>/walk|steps/.test(t)},
+  {c:'night',e:'🪥',n:'Brush teeth at night',m:t=>/brush|teeth/.test(t)},
+  {c:'night',e:'🛁',n:'Bath at night',m:t=>/\bbath/.test(t)},
+  {c:'night',e:'🌙',n:'No night attack',m:t=>/night attack/.test(t)}
+];
+(function tidyHabits(){
+  state.settings.migrations=state.settings.migrations||{};
+  if(state.settings.migrations.habitsV4)return;
+  const used=new Set();let added=0,updated=0;
+  PLAN.forEach((p,i)=>{
+    let h=state.habits.find(x=>!used.has(x.id)&&p.m(x.name.toLowerCase()));
+    if(h){updated++;}
+    else{h={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6)+i,days:[0,1,2,3,4,5,6],target:1,created:todayKey(),archivedAt:null,endDate:null};state.habits.push(h);added++;}
+    used.add(h.id);
+    Object.assign(h,{name:p.n,emoji:p.e,color:CAT[p.c],order:i});
+    if(!h.endDate)h.endDate=winEnd();
+  });
+  // keep any other habits after the planned ones, in their existing order
+  state.habits.filter(x=>!used.has(x.id)).sort((a,b)=>a.order-b.order).forEach((x,j)=>x.order=PLAN.length+j);
+  state.settings.migrations.habitsV4=true;
+  save();
+  window.__tidied={added:added,updated:updated};
+})();
+
 /* ---------- core logic ---------- */
 const sorted=()=>state.habits.slice().sort((a,b)=>a.order-b.order);
 function winStart(){if(state.settings.windowStart)return state.settings.windowStart;let m=null;state.habits.forEach(h=>{if(!m||h.created<m)m=h.created;});return m||todayKey();}
-const winEnd=()=>state.settings.windowEnd||DEFAULT_END;
+function winEnd(){return state.settings.windowEnd||DEFAULT_END;}
 function isScheduled(h,k){
   if(k<h.created)return false;
   if(h.archivedAt&&k>=h.archivedAt)return false;
@@ -862,6 +905,7 @@ let lastDay=todayKey();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&todayKey()!==lastDay){if(ui.day===lastDay)ui.day=todayKey();lastDay=todayKey();render();}});
 window.addEventListener('storage',e=>{if(e.key===STORE_KEY){state=load();applyTheme();render();}});
 applyTheme();net();render();
+if(window.__tidied&&window.__tidied.updated)setTimeout(()=>toast('Your habits have been tidied up and colour-coded'),600);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
   let waitingSW=null,reloading=false;
   const bar=$('updbar');

@@ -1,6 +1,6 @@
 // Daybook service worker: caches the app so it opens without internet.
 // Bump CACHE on every release so phones fetch the new version.
-const CACHE = 'daybook-v3';
+const CACHE = 'daybook-v4';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   // Fetch fresh copies (bypassing the browser's HTTP cache), then wait until the user taps "Update".

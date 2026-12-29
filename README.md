@@ -10,6 +10,10 @@ Open the SAME site in Netlify → Deploys tab → drag this folder onto it.
 Your link stays the same and your installed app updates itself (usually on the second open).
 Your habits and history are stored on your phone, so updating never touches them.
 
+## Version 4
+- Habits tidied up, renamed and colour-coded by area (one-time, history kept)
+- Long habit names wrap instead of being cut off
+
 ## Version 3
 - "New version ready" banner with an Update button
 
